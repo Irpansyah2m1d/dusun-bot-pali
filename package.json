@@ -4,7 +4,7 @@
   "description": "API Open Source untuk chatbot Bahasa Dusun menggunakan RAG sederhana",
   "main": "api/chat.js",
   "engines": {
-    "node": "20.x"
+    "node": "26.x"
   },
   "scripts": {
     "start": "node api/chat.js",
