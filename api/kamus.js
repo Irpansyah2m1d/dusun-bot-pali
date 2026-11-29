@@ -167,7 +167,7 @@ module.exports = async (req, res) => {
                 process.env.GROQ_API_KEY_3
             ].filter(k => !!k);
 
-            const fallbackModels = ["llama-3.3-70b-versatile", "mixtral-8x7b-32768", "llama3-8b-8192", "llama-3.1-8b-instant"];
+            const fallbackModels = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
 
             try {
                 const systemInstruction = `Bantu saya menterjemahkan KATA: "${query}".

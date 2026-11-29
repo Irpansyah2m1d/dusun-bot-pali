@@ -11,7 +11,7 @@ const callGroq = async (apiKey, model, systemInstruction, userPrompt) => {
             "Content-Type": "application/json"
         },
         body: JSON.stringify({
-            model: model || "llama-3.3-70b-versatile",
+            model: model || "openai/gpt-oss-120b",
             messages: [
                 { role: "system", content: systemInstruction },
                 { role: "user", content: userPrompt }
@@ -68,10 +68,10 @@ module.exports = async (req, res) => {
     try {
         let translatedText = "";
         if (provider === "groq") {
-            translatedText = await callGroq(userApiKey, "llama-3.3-70b-versatile", systemInstruction, text);
+            translatedText = await callGroq(userApiKey, "openai/gpt-oss-120b", systemInstruction, text);
         } else {
             const genAI = new GoogleGenerativeAI(userApiKey);
-            const model = genAI.getGenerativeModel({ model: "gemini-flash-latest", systemInstruction });
+            const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash", systemInstruction });
             const result = await model.generateContent(text);
             translatedText = (await result.response).text().trim();
         }

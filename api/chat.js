@@ -17,7 +17,7 @@ const callGroq = async (apiKey, model, systemInstruction, userPrompt) => {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                model: model || "llama-3.3-70b-versatile",
+                model: model || "openai/gpt-oss-120b",
                 messages: [
                     { role: "system", content: systemInstruction },
                     { role: "user", content: userPrompt }
@@ -44,7 +44,7 @@ const callGemini = async (apiKey, modelName, systemInstruction, prompt) => {
     try {
         const genAI = new GoogleGenerativeAI((apiKey || "").trim());
         const model = genAI.getGenerativeModel({
-            model: modelName || "gemini-1.5-flash",
+            model: modelName || "gemini-3.5-flash",
             systemInstruction: systemInstruction
         });
 
@@ -170,34 +170,52 @@ module.exports = async (req, res) => {
 
         // 4. Default AI Providers with Fallback Logic
         if (!aiAnswer) {
-            // Priority: Gemini -> Groq Rotation
+            const fallbackGroqModels = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
+            const fallbackGeminiModels = ["gemini-3.5-flash", "gemini-flash-latest"];
+
+            const tryGroq = async () => {
+                for (const model of fallbackGroqModels) {
+                    for (const key of groqKeys) {
+                        try {
+                            const res = await callGroq(key, model, systemInstruction, prompt);
+                            if (res) return res;
+                        } catch (err) {
+                            console.warn(`Groq ${model} failed with key: ${key.substring(0, 8)}... (${err.message})`);
+                        }
+                    }
+                }
+                return null;
+            };
+
+            const tryGemini = async () => {
+                const apiKey = userApiKey || process.env.GEMINI_API_KEY;
+                for (const model of fallbackGeminiModels) {
+                    try {
+                        const res = await callGemini(apiKey, modelName || model, systemInstruction, prompt);
+                        if (res) return res;
+                    } catch (err) {
+                        console.warn(`Gemini ${model} failed: ${err.message}`);
+                    }
+                }
+                return null;
+            };
+
             if (provider === 'gemini') {
-                try {
-                    aiAnswer = await callGemini(userApiKey, modelName, systemInstruction, prompt);
-                } catch (geminiError) {
+                aiAnswer = await tryGemini();
+                if (!aiAnswer) {
                     console.warn("Gemini Failed, falling back to Groq...");
+                    aiAnswer = await tryGroq();
+                }
+            } else {
+                aiAnswer = await tryGroq();
+                if (!aiAnswer) {
+                    console.warn("Groq Failed, falling back to Gemini...");
+                    aiAnswer = await tryGemini();
                 }
             }
 
             if (!aiAnswer) {
-                // Groq with rotation and model fallback
-                const fallbackModels = ["llama-3.3-70b-versatile", "mixtral-8x7b-32768", "llama3-8b-8192", "llama-3.1-8b-instant"];
-                let lastErr = null;
-                
-                for (const model of fallbackModels) {
-                    for (const key of groqKeys) {
-                        try {
-                            aiAnswer = await callGroq(key, model, systemInstruction, prompt);
-                            lastErr = null;
-                            if (aiAnswer) break;
-                        } catch (err) { 
-                            lastErr = err;
-                            console.warn(`Groq ${model} failed with key: ${key.substring(0, 8)}...`);
-                        }
-                    }
-                    if (aiAnswer) break;
-                }
-                if (lastErr && !aiAnswer) throw lastErr;
+                throw new Error("Semua provider AI (Groq & Gemini) sedang tidak dapat diakses.");
             }
         }
 

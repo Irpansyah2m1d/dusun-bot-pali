@@ -51,7 +51,7 @@ module.exports = async (req, res) => {
                 method: "POST",
                 headers: { "Authorization": `Bearer ${process.env.GROQ_API_KEY}`, "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    model: "llama-3.3-70b-versatile",
+                    model: "openai/gpt-oss-120b",
                     messages: [{ role: "system", content: systemInstruction }, { role: "user", content: `Extract from this text: ${fullText.substring(0, 5000)}` }],
                     temperature: 0.1
                 })
